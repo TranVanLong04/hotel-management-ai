@@ -12,3 +12,10 @@ loguru>=0.7.2
 pytest>=8.0.0
 googlemaps>=4.10.0
 
+# === Module Đánh giá Chatbot AI (BLEU, ROUGE, BERTScore) ===
+underthesea>=6.8.0
+sacrebleu>=2.4.0
+rouge-score>=0.1.2
+bert-score>=0.3.13
+torch>=2.0.0
+transformers>=4.35.0

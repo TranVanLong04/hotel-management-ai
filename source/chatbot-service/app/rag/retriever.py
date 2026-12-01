@@ -23,7 +23,7 @@ class KnowledgeRetriever:
         query: str,
         target_scope: str = "public",
         match_threshold: float = 0.45,
-        match_count: int = 4,
+        match_count: int = 10,
     ) -> List[Dict[str, Any]]:
         """Performs vector similarity search against chat_knowledge_chunks.
         
@@ -31,7 +31,7 @@ class KnowledgeRetriever:
             query: The user's question or search query.
             target_scope: 'public' for customer bot, 'admin_internal' for staff/admin.
             match_threshold: Minimum cosine similarity score (0.0 to 1.0).
-            match_count: Maximum number of chunks to return.
+            match_count: Maximum number of chunks to return (mặc định 10 để tránh bỏ sót thông tin).
         """
         try:
             # 1. Generate query embedding (768D)

@@ -47,6 +47,6 @@ htmlcov/
 *.log
 logs/
 
-knowledge/
+
 db/
 scripts/

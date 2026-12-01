@@ -93,8 +93,8 @@ class AgentOrchestrator:
             retrieved_chunks = self.retriever.search(
                 query=message,
                 target_scope=target_scope,
-                match_threshold=0.40,
-                match_count=4,
+                match_threshold=0.35,
+                match_count=10,
             )
         except Exception as e:
             logger.warning(f"RAG retrieval skipped or failed: {e}")
@@ -103,22 +103,42 @@ class AgentOrchestrator:
         if retrieved_chunks:
             context_blocks = []
             for chunk in retrieved_chunks:
-                title = chunk.get("section_title", "Thông tin")
-                content = chunk.get("chunk_content", "")
-                context_blocks.append(f"【{title}】\n{content}")
-            context_str = "\n\n".join(context_blocks)
+                title = chunk.get("section_title") or chunk.get("title") or "Thông tin"
+                content = chunk.get("chunk_content") or chunk.get("content") or ""
+                if content.strip():
+                    context_blocks.append(f"【{title}】\n{content.strip()}")
+            context_str = "\n\n".join(context_blocks) if context_blocks else "Không tìm thấy đoạn trích phù hợp trong tài liệu khách sạn."
         else:
             context_str = "Không tìm thấy đoạn trích phù hợp trong tài liệu khách sạn."
 
         # 4. Assemble system prompt and history messages
         today_str = datetime.now().strftime("%Y-%m-%d")
         current_year = str(datetime.now().year)
-        system_instruction = GRAND_LUXURY_SYSTEM_PROMPT.format(
-            current_date=today_str,
-            current_year=current_year,
-            context=context_str,
-        )
-        messages = [SystemMessage(content=system_instruction)]
+
+        # Cấu trúc System Prompt tối ưu hóa cho RAG: Persona + Few-shot Example diễn đạt tự nhiên 5 sao
+        system_prompt = f"""Bạn là nhân viên Lễ tân chuyên nghiệp của Khách sạn Grand Luxury. 
+Nhiệm vụ của bạn là tư vấn cho khách hàng dựa vào "TÀI LIỆU THAM KHẢO" bên dưới.
+
+QUY TẮC TỐI QUAN TRỌNG: 
+- TUYỆT ĐỐI KHÔNG COPY NGUYÊN VĂN từ Tài liệu tham khảo. 
+- Hãy ĐỌC HIỂU thông tin, sau đó DIỄN ĐẠT LẠI bằng lời văn của bạn một cách tự nhiên, khéo léo, mang phong cách 5 sao.
+- Nếu tài liệu có thông tin, hãy tóm tắt và trả lời trực tiếp vào câu hỏi. Không lan man.
+- Nếu tài liệu không có, hãy xin lỗi và hướng dẫn khách liên hệ Hotline: (+84) 236 3888 999.
+
+VÍ DỤ VỀ CÁCH TRẢ LỜI:
+- Tài liệu: "Quầy lễ tân và đội ngũ chăm sóc khách hàng (Concierge) phục vụ liên tục 24/7, luôn sẵn sàng đón tiếp quý khách vào bất kỳ thời điểm nào."
+- Khách hỏi: "Lễ tân làm việc đến mấy giờ?"
+- CÁCH BẠN NÊN TRẢ LỜI (Tốt): "Dạ thưa Quý khách, đội ngũ Lễ tân của Grand Luxury luôn túc trực 24/7 để sẵn sàng hỗ trợ Quý khách bất cứ lúc nào ạ."
+- CÁCH BẠN KHÔNG ĐƯỢC TRẢ LỜI (Sai): "Quầy lễ tân và đội ngũ chăm sóc khách hàng (Concierge) phục vụ liên tục 24/7, luôn sẵn sàng đón tiếp quý khách vào bất kỳ thời điểm nào."
+
+TÀI LIỆU THAM KHẢO:
+{context_str}
+
+---
+QUY TRÌNH HỖ TRỢ VÀ CÔNG CỤ HỆ THỐNG:
+{GRAND_LUXURY_SYSTEM_PROMPT.format(current_date=today_str, current_year=current_year, context=context_str)}
+"""
+        messages = [SystemMessage(content=system_prompt)]
 
         # Add recent history (up to last 10 messages)
         recent_history = history[-10:] if len(history) > 10 else history
@@ -132,8 +152,18 @@ class AgentOrchestrator:
             else:
                 messages.append(HumanMessage(content=content))
 
-        # Add current user message
-        messages.append(HumanMessage(content=message))
+        # Add current user message: đặt TÀI LIỆU THAM KHẢO ngay sát câu hỏi để LLM tập trung tối đa
+        if retrieved_chunks and context_str != "Không tìm thấy đoạn trích phù hợp trong tài liệu khách sạn.":
+            user_message_content = f"""TÀI LIỆU THAM KHẢO:
+{context_str}
+
+CÂU HỎI CỦA QUÝ KHÁCH:
+{message}"""
+        else:
+            user_message_content = f"""CÂU HỎI CỦA QUÝ KHÁCH:
+{message}"""
+
+        messages.append(HumanMessage(content=user_message_content))
 
         # 5. Invoke LLM with Tool Calling (enable Admin tools if role == 'admin')
         active_tools = ALL_TOOLS if role == "admin" else BASE_TOOLS
@@ -144,6 +174,8 @@ class AgentOrchestrator:
         ui_payload = None
 
         try:
+            logger.info(f"System Prompt:\n{system_prompt}")
+            logger.info(f"User Message:\n{user_message_content}")
             logger.info(f"Invoking OpenAI LLM ({settings.OPENAI_CHAT_MODEL}) with {len(active_tools)} tools (role={role})...")
             ai_response = llm_with_tools.invoke(messages)
 
