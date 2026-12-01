@@ -21,6 +21,7 @@ import { ProfilePage } from '@/features/profile/pages/ProfilePage';
 import { CheckinPage } from '@/features/checkin/pages/CheckinPage';
 import { CheckoutPage } from '@/features/checkout/pages/CheckoutPage';
 import { AiComparisonPage } from '@/features/ai-comparison/pages/AiComparisonPage';
+import { ChatbotEvaluationPage } from '@/features/chatbot-evaluation/pages/ChatbotEvaluationPage';
 import { ManageServicesPage } from '@/features/admin/services/pages/ManageServicesPage';
 import { DashboardPage } from '@/pages/admin/DashboardPage';
 import { ManageBookingsPage } from '@/pages/admin/ManageBookingsPage';
@@ -223,6 +224,14 @@ export const router = createBrowserRouter([
             element: (
               <RoleRoute allowedRoles={['admin']}>
                 <AiComparisonPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: PATHS.ADMIN_CHATBOT_EVALUATION,
+            element: (
+              <RoleRoute allowedRoles={['admin']}>
+                <ChatbotEvaluationPage />
               </RoleRoute>
             ),
           },

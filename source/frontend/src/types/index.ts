@@ -400,3 +400,122 @@ export * from './aiComparison';
 export * from './checkout';
 export * from './admin';
 
+// ==========================================
+// CHATBOT EVALUATION TYPES
+// ==========================================
+
+export type ChatbotEvaluationSourceType = 'manual' | 'history' | 'batch_test';
+
+export interface ChatbotEvaluationRecord {
+  id: string;
+  question: string | null;
+  reference_answer: string;
+  candidate_answer: string;
+  question_category: string;
+  chatbot_version: string;
+  source_type: ChatbotEvaluationSourceType;
+  bleu_score: number;
+  bleu_1: number;
+  bleu_2: number;
+  bleu_3: number;
+  bleu_4: number;
+  rouge_1_precision: number;
+  rouge_1_recall: number;
+  rouge_1_f1: number;
+  rouge_2_precision: number;
+  rouge_2_recall: number;
+  rouge_2_f1: number;
+  rouge_l_precision: number;
+  rouge_l_recall: number;
+  rouge_l_f1: number;
+  bertscore_precision: number;
+  bertscore_recall: number;
+  bertscore_f1: number;
+  evaluation_metadata: Record<string, unknown>;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChatbotEvaluationStatsOverview {
+  total_evaluations: number;
+  avg_bleu: number;
+  avg_bleu_1: number;
+  avg_bleu_2: number;
+  avg_bleu_3: number;
+  avg_bleu_4: number;
+  avg_rouge_1_f1: number;
+  avg_rouge_2_f1: number;
+  avg_rouge_l_f1: number;
+  avg_bertscore_precision: number;
+  avg_bertscore_recall: number;
+  avg_bertscore_f1: number;
+  min_bleu_score: number;
+  max_bleu_score: number;
+  min_bertscore_f1: number;
+  max_bertscore_f1: number;
+}
+
+export interface ChatbotEvaluationStatsByCategory {
+  category: string;
+  total: number;
+  avg_bleu: number;
+  avg_rouge_l_f1: number;
+  avg_bertscore_f1: number;
+}
+
+export interface ChatbotEvaluationStatsResponse {
+  overview: ChatbotEvaluationStatsOverview;
+  byCategory: ChatbotEvaluationStatsByCategory[];
+}
+
+export interface ChatbotEvaluationPagination {
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface ChatbotEvaluationListResponse {
+  items: ChatbotEvaluationRecord[];
+  pagination: ChatbotEvaluationPagination;
+}
+
+// Payload cho API calls
+export interface EvaluateSinglePayload {
+  question?: string;
+  reference: string;
+  candidate: string;
+  category?: string;
+  source_type?: ChatbotEvaluationSourceType;
+}
+
+export interface EvaluateBatchItem {
+  question?: string;
+  reference: string;
+  candidate: string;
+  category?: string;
+}
+
+export interface EvaluateBatchPayload {
+  items: EvaluateBatchItem[];
+  source_type?: ChatbotEvaluationSourceType;
+}
+
+export interface ChatbotEvaluationFilters {
+  page?: number;
+  page_size?: number;
+  category?: string;
+  date_from?: string;
+  date_to?: string;
+  sort?: 'newest' | 'oldest' | 'bleu_desc' | 'bleu_asc' | 'bertscore_desc' | 'bertscore_asc';
+}
+
+export interface ChatbotEvaluationStatsFilters {
+  date_from?: string;
+  date_to?: string;
+  category?: string;
+  source_type?: ChatbotEvaluationSourceType;
+}
+
+

@@ -37,6 +37,7 @@ export const PATHS = {
   ADMIN_BOOKINGS: '/admin/bookings',
   ADMIN_REPORTS: '/admin/reports',
   ADMIN_AI_COMPARISON: '/admin/ai-comparison',
+  ADMIN_CHATBOT_EVALUATION: '/admin/chatbot-evaluation',
   ADMIN_AI_ASSISTANT: '/admin/ai-assistant',
   ADMIN_SETTINGS: '/admin/settings',
 

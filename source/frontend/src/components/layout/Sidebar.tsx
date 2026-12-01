@@ -159,6 +159,12 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
           roles: ['admin'],
         },
         {
+          name: 'Đánh giá Chatbot AI',
+          path: PATHS.ADMIN_CHATBOT_EVALUATION,
+          icon: Bot,
+          roles: ['admin'],
+        },
+        {
           name: 'Trợ lý AI (Admin)',
           path: PATHS.ADMIN_AI_ASSISTANT,
           icon: Bot,
