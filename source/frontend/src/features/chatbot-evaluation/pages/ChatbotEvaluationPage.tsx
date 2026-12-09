@@ -61,11 +61,10 @@ export function ChatbotEvaluationPage() {
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
-              activeTab === 'dashboard'
+            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all ${activeTab === 'dashboard'
                 ? 'bg-primary-600 text-white shadow-xs shadow-primary-600/20'
                 : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
-            }`}
+              }`}
           >
             <BarChart3 className="h-4 w-4" />
             Dashboard
@@ -74,11 +73,10 @@ export function ChatbotEvaluationPage() {
           <button
             type="button"
             onClick={() => setActiveTab('evaluate')}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
-              activeTab === 'evaluate'
+            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all ${activeTab === 'evaluate'
                 ? 'bg-primary-600 text-white shadow-xs shadow-primary-600/20'
                 : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
-            }`}
+              }`}
           >
             <Sparkles className="h-4 w-4" />
             Đánh giá câu hỏi
@@ -87,11 +85,10 @@ export function ChatbotEvaluationPage() {
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
-              activeTab === 'history'
+            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all ${activeTab === 'history'
                 ? 'bg-primary-600 text-white shadow-xs shadow-primary-600/20'
                 : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
-            }`}
+              }`}
           >
             <History className="h-4 w-4" />
             Lịch sử

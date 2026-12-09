@@ -407,6 +407,7 @@ export * from './admin';
 export type ChatbotEvaluationSourceType = 'manual' | 'history' | 'batch_test';
 
 export interface ChatbotEvaluationRecord {
+  category: string;
   id: string;
   question: string | null;
   reference_answer: string;

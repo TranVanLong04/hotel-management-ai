@@ -1,8 +1,38 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type SyntheticEvent } from 'react';
 import { Sparkles, Users, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { Modal } from '@components/ui/Modal';
 import { aiComparisonApi } from '@/api/aiComparisonApi';
 import type { SampleAlbumPair, SampleAlbumResponse } from '@/types';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+const BACKEND_BASE_URL = API_URL.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
+
+const PLACEHOLDER_IMAGE =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+      <rect width="128" height="128" rx="12" fill="#E5E7EB"/>
+      <circle cx="64" cy="48" r="20" fill="#9CA3AF"/>
+      <path d="M28 108C28 88.1177 44.1177 72 64 72C83.8823 72 100 88.1177 100 108" fill="#9CA3AF"/>
+    </svg>`
+  );
+
+function resolveImageUrl(url?: string | null): string {
+  if (!url || !url.trim()) return PLACEHOLDER_IMAGE;
+  const trimmed = url.trim();
+  if (/^(https?:|data:|blob:)/i.test(trimmed)) {
+    return trimmed;
+  }
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return BACKEND_BASE_URL ? `${BACKEND_BASE_URL}${normalizedPath}` : normalizedPath;
+}
+
+function handleImageError(e: SyntheticEvent<HTMLImageElement>) {
+  const img = e.currentTarget;
+  if (img.dataset.fallbackApplied) return;
+  img.dataset.fallbackApplied = 'true';
+  img.src = PLACEHOLDER_IMAGE;
+}
 
 interface SampleAlbumModalProps {
   open: boolean;
@@ -87,11 +117,17 @@ export function SampleAlbumModal({ open, onClose, onSelectPair }: SampleAlbumMod
           <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
             {pairsToDisplay.map((pair) => {
               const isGenuine = pair.groundTruth === 'genuine';
+              const image1Src = resolveImageUrl(pair.image1?.url);
+              const image2Src = resolveImageUrl(pair.image2?.url);
               return (
                 <div
                   key={pair.id}
                   onClick={() => {
-                    onSelectPair(pair);
+                    onSelectPair({
+                      ...pair,
+                      image1: { ...pair.image1, url: image1Src },
+                      image2: { ...pair.image2, url: image2Src },
+                    });
                     onClose();
                   }}
                   className="group relative cursor-pointer rounded-xl border border-gray-200 bg-white p-4 transition-all hover:border-primary-500 hover:shadow-md dark:border-gray-700 dark:bg-gray-800/80 dark:hover:border-primary-500"
@@ -134,8 +170,9 @@ export function SampleAlbumModal({ open, onClose, onSelectPair }: SampleAlbumMod
                     <div className="flex shrink-0 items-center gap-2">
                       <div className="relative">
                         <img
-                          src={pair.image1.url}
+                          src={image1Src}
                           alt={pair.image1.label}
+                          onError={handleImageError}
                           className="h-16 w-16 rounded-lg object-cover ring-1 ring-gray-200 dark:ring-gray-700"
                         />
                         <span className="absolute bottom-0 inset-x-0 bg-black/60 px-1 py-0.5 text-[9px] font-medium text-white truncate text-center rounded-b-lg">
@@ -147,8 +184,9 @@ export function SampleAlbumModal({ open, onClose, onSelectPair }: SampleAlbumMod
 
                       <div className="relative">
                         <img
-                          src={pair.image2.url}
+                          src={image2Src}
                           alt={pair.image2.label}
+                          onError={handleImageError}
                           className="h-16 w-16 rounded-lg object-cover ring-1 ring-gray-200 dark:ring-gray-700"
                         />
                         <span className="absolute bottom-0 inset-x-0 bg-black/60 px-1 py-0.5 text-[9px] font-medium text-white truncate text-center rounded-b-lg">

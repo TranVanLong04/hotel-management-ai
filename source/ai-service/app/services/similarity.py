@@ -48,5 +48,5 @@ def calculate_similarity(
         "similarity": round(similarity, 4),
         "is_match": is_match,
         "threshold": threshold,
-        "distance": round(distance, 4),
+        "distance": round(distance, 4),             
     }

@@ -4,8 +4,47 @@ import * as aiService from '../../services/ai.service.js';
 import * as aiCompRepo from './ai-comparison.repository.js';
 import { SAMPLE_ALBUM_PAIRS } from './sample-album.js';
 import { supabaseAdmin } from '../../config/supabase.js';
+import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { BadRequestError } from '../../utils/errors.js';
+
+const FACE_STORAGE_BUCKET = 'faces';
+
+/**
+ * Chuẩn hóa đường dẫn ảnh mẫu / hồ sơ khuôn mặt về URL tuyệt đối hợp lệ.
+ * - Nếu là signed/public URL hoặc object path của Supabase Storage bucket `faces` -> lấy `publicUrl` mới nhất.
+ * - Nếu là đường dẫn tương đối (/uploads/...) -> ghép với backend base URL.
+ */
+const resolveSampleImageUrl = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+
+  // 1. Nếu là URL Supabase Storage (signed URL cũ có thể đã hết hạn hoặc public URL) -> lấy publicUrl chuẩn
+  const supabaseStorageMatch = trimmed.match(/\/storage\/v1\/object\/(?:sign|public)\/faces\/([^?]+)/i);
+  if (supabaseStorageMatch) {
+    const objectPath = decodeURIComponent(supabaseStorageMatch[1]);
+    const { data } = supabaseAdmin.storage.from(FACE_STORAGE_BUCKET).getPublicUrl(objectPath);
+    if (data?.publicUrl) return data.publicUrl;
+  }
+
+  // 2. Nếu đã là URL tuyệt đối (http:// hoặc https://) -> giữ nguyên
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+
+  // 3. Nếu là đường dẫn cục bộ (/uploads/... hoặc uploads/...) -> nối thêm backend base URL
+  if (/^\/?uploads\//i.test(trimmed) || trimmed.startsWith('/')) {
+    const backendBaseUrl = (process.env.BACKEND_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/+$/, '');
+    const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+    return `${backendBaseUrl}${normalizedPath}`;
+  }
+
+  // 4. Trường hợp lưu trực tiếp object path trong Supabase bucket `faces` (vd: "faces/uid/img.jpg" hoặc "uid/img.jpg")
+  const objectPath = trimmed.replace(/^faces\//i, '');
+  const { data } = supabaseAdmin.storage.from(FACE_STORAGE_BUCKET).getPublicUrl(objectPath);
+  return data?.publicUrl || trimmed;
+};
 
 /**
  * Tải buffer ảnh từ URL nếu được truyền vào.
@@ -427,30 +466,45 @@ export const getSampleAlbum = async () => {
       .limit(6);
 
     if (faces && faces.length > 0) {
-      customerPairs = faces.map((f, idx) => ({
-        id: `customer-profile-${f.id}`,
-        category: 'customer_profile',
-        title: `Hồ sơ khách hàng: ${f.customers?.full_name || 'Khách sạn'}`,
-        description: `Ảnh hồ sơ đã đăng ký nhận diện AI của khách hàng trong hệ thống Grand Luxury.`,
-        subjectName: f.customers?.full_name || 'Khách hàng',
-        image1: {
-          label: 'Ảnh hồ sơ đăng ký',
-          url: f.face_image_url,
-        },
-        image2: {
-          label: 'Ảnh đối sánh',
-          url: f.face_image_url,
-        },
-        groundTruth: 'genuine',
-        difficulty: 'production',
-      }));
+      customerPairs = faces.map((f) => {
+        const resolvedUrl = resolveSampleImageUrl(f.face_image_url);
+        return {
+          id: `customer-profile-${f.id}`,
+          category: 'customer_profile',
+          title: `Hồ sơ khách hàng: ${f.customers?.full_name || 'Khách sạn'}`,
+          description: `Ảnh hồ sơ đã đăng ký nhận diện AI của khách hàng trong hệ thống Grand Luxury.`,
+          subjectName: f.customers?.full_name || 'Khách hàng',
+          image1: {
+            label: 'Ảnh hồ sơ đăng ký',
+            url: resolvedUrl,
+          },
+          image2: {
+            label: 'Ảnh đối sánh',
+            url: resolvedUrl,
+          },
+          groundTruth: 'genuine',
+          difficulty: 'production',
+        };
+      });
     }
   } catch (err) {
     logger.warn({ err: err.message }, 'Không thể lấy danh sách face_profiles từ DB');
   }
 
+  const curatedPairs = SAMPLE_ALBUM_PAIRS.map((pair) => ({
+    ...pair,
+    image1: {
+      ...pair.image1,
+      url: resolveSampleImageUrl(pair.image1?.url),
+    },
+    image2: {
+      ...pair.image2,
+      url: resolveSampleImageUrl(pair.image2?.url),
+    },
+  }));
+
   return {
-    curatedPairs: SAMPLE_ALBUM_PAIRS,
+    curatedPairs,
     customerProfiles: customerPairs,
   };
 };
