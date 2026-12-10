@@ -14,11 +14,15 @@ import { useAuthActions } from '@/features/auth/hooks/useAuthActions';
 import { PATHS } from '@routes/paths';
 import { ROLE_LABELS } from '@/types';
 
+interface UserMenuProps {
+  isTransparent?: boolean;
+}
+
 /**
  * Menu dropdown hiển thị thông tin người dùng và các thao tác liên quan
  * Hỗ trợ click outside để đóng menu, hiển thị avatar/initials và vai trò
  */
-export function UserMenu() {
+export function UserMenu({ isTransparent = false }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const user = useAuthStore((state) => state.user);
@@ -66,26 +70,38 @@ export function UserMenu() {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-2.5 rounded-full p-1.5 transition-colors duration-150 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/30 dark:hover:bg-gray-800"
+        className={`flex items-center gap-2.5 rounded-full p-1.5 pr-2.5 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#C9A96E]/40 ${
+          isTransparent
+            ? 'border border-white/25 bg-[#0B132B]/45 hover:bg-[#0B132B]/70'
+            : 'hover:bg-stone-100 dark:hover:bg-gray-800'
+        }`}
         aria-expanded={isOpen}
         aria-haspopup="true"
         aria-label="Tài khoản người dùng"
       >
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-600 text-sm font-semibold text-white shadow-sm ring-2 ring-white dark:bg-primary-500 dark:ring-gray-800">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#C9A96E] text-sm font-bold text-[#0B132B] shadow-sm ring-2 ring-white/80 dark:ring-gray-800">
           {initials}
         </div>
         <div className="hidden text-left sm:block">
-          <div className="text-sm font-medium text-gray-800 dark:text-gray-100">
+          <div
+            className={`text-sm font-semibold transition-colors ${
+              isTransparent ? 'text-white' : 'text-slate-900 dark:text-gray-100'
+            }`}
+          >
             {user.full_name}
           </div>
-          <div className="text-xs text-gray-500 dark:text-gray-400">
+          <div
+            className={`text-xs font-medium transition-colors ${
+              isTransparent ? 'text-[#F3E3C3]' : 'text-slate-600 dark:text-gray-300'
+            }`}
+          >
             {ROLE_LABELS[user.role]}
           </div>
         </div>
         <ChevronDown
-          className={`h-4 w-4 text-gray-500 transition-transform duration-200 dark:text-gray-400 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
+          className={`h-4 w-4 transition-transform duration-200 ${
+            isTransparent ? 'text-white/90' : 'text-slate-600 dark:text-gray-300'
+          } ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
 
